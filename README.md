@@ -1,0 +1,2 @@
+# Mashtocaran-dictionary
+Armenian dictionary
