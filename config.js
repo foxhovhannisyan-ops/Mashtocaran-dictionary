@@ -1,0 +1,2 @@
+// Only public browser configuration belongs here. Never add service-role keys or passwords.
+window.MASHTOCARAN_CONFIG={supabaseUrl:"https://cjqbdqgtjlalcjwfzqfc.supabase.co",supabaseAnonKey:"sb_publishable_doQnUTlsl6uq8EsBXdqsHA_UmPvkpsc"};
