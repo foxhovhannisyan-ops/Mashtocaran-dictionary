@@ -34,7 +34,7 @@ create policy audit_logs_authenticated_insert on public.audit_logs for insert to
 grant select on public.entries to anon,authenticated;grant insert,update,delete on public.entries to authenticated;grant select,update on public.profiles to authenticated;grant insert,select on public.search_logs to anon,authenticated;grant select,insert on public.audit_logs to authenticated;
 create or replace function public.admin_dashboard_stats() returns jsonb language plpgsql stable security invoker set search_path='' as $$ declare result jsonb;begin if not(select app_private.is_admin()) then raise exception 'admin_only';end if;select jsonb_build_object('active_entries',(select count(*) from public.entries where deleted_at is null),'deleted_entries',(select count(*) from public.entries where deleted_at is not null),'words',(select count(*) from public.entries where deleted_at is null and kind='word'),'phrases',(select count(*) from public.entries where deleted_at is null and kind='phrase'),'contributors',(select count(*) from public.profiles where role='contributor'),'top_searches',coalesce((select jsonb_agg(x) from(select query,count(*) as searches from public.search_logs group by lower(query),query order by searches desc limit 10)x),'[]'::jsonb),'by_grade',coalesce((select jsonb_agg(x) from(select grade,count(*) as total from public.entries where deleted_at is null group by grade order by grade)x),'[]'::jsonb)) into result;return result;end;$$;
 grant execute on function public.admin_dashboard_stats() to authenticated;
-create or replace function public.soft_delete_entry(entry_id uuid)
+create or replace function app_private.soft_delete_entry(entry_id uuid)
 returns void language plpgsql security definer set search_path='' as $$
 declare target public.entries%rowtype;
 begin
@@ -44,5 +44,8 @@ begin
  if not (select app_private.is_admin()) and not (target.created_by=(select auth.uid()) and (select app_private.can_delete_entries())) then raise exception 'permission_denied'; end if;
  update public.entries set deleted_at=now(),deleted_by=(select auth.uid()),updated_by=(select auth.uid()) where id=entry_id;
 end; $$;
+grant execute on function app_private.soft_delete_entry(uuid) to authenticated;
+create or replace function public.soft_delete_entry(entry_id uuid)
+returns void language sql security invoker set search_path='' as $$ select app_private.soft_delete_entry(entry_id); $$;
 revoke all on function public.soft_delete_entry(uuid) from public,anon;
 grant execute on function public.soft_delete_entry(uuid) to authenticated;
